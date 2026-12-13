@@ -1,11 +1,16 @@
 Name:           trac-systemd-fcgi
 Version:        1.6
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Trac FastCGI wrapper and systemd unit
 
 License:        BSD-3-Clause
 URL:            https://github.com/seinolab/trac-systemd-fcgi/
-Source0:        %{name}-%{version}.tar.gz
+Source0:        trac.fcgi
+Source1:        trac@.service
+Source2:        trac@.socket
+Source3:        trac-systemd-fcgi.sysusers
+Source4:        LICENSE
+Source5:        README.md
 
 BuildArch:      noarch
 %{?sysusers_requires_compat}
@@ -17,7 +22,9 @@ Requires:       trac
 Requires:       python3-setproctitle
 
 %prep
-%setup -q
+%setup -q -c -T
+cp -p "%{SOURCE0}" "%{SOURCE1}" "%{SOURCE2}" "%{SOURCE3}" \
+      "%{SOURCE4}" "%{SOURCE5}" .
 
 %build
 # Nothing to build

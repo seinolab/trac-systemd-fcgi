@@ -1,0 +1,37 @@
+name: Build RPM
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install build tools
+        run: dnf -y install git rpm-build redhat-rpm-config
+
+      - uses: actions/checkout@v6
+
+      - name: Build RPM
+        shell: bash
+        run: |
+          rpmbuild -ba \
+            --define "_sourcedir $(pwd)" \
+            trac-systemd-fcgi.spec
+
+          mkdir -p dist
+          find "$HOME/rpmbuild/RPMS" "$HOME/rpmbuild/SRPMS" \
+            -type f -name '*.rpm' -exec cp {} dist/ \;
+
+      - name: Upload RPMs
+        uses: actions/upload-artifact@v7
+        with:
+          name: fedora-45-rpms
+          path: dist/*.rpm
+          if-no-files-found: error

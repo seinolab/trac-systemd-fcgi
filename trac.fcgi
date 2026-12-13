@@ -20,13 +20,44 @@ import os
 import socket
 import sys
 import setproctitle
+import time
+import threading
 # import pkg_resources
 from trac.web.main import dispatch_request
 from trac.web._fcgi import WSGIServer
 
 class SystemdWSGIServer(WSGIServer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.idle_timeout = int(os.environ.get('TRAC_IDLE_TIMEOUT', '1800'))
+        self.last_activity = time.monotonic()
+        self.active_requests = 0
+        self.lock = threading.Lock()
+
     def _setupSocket(self):
         return socket.fromfd(0, socket.AF_UNIX, socket.SOCK_STREAM)
+
+    def handler(self, req):
+        with self.lock:
+            self.active_requests += 1
+            self.last_activity = time.monotonic()
+
+        try:
+            return super().handler(req)
+        finally:
+            with self.lock:
+                self.active_requests -= 1
+                self.last_activity = time.monotonic()
+
+    def _mainloopPeriodic(self):
+        with self.lock:
+            idle = (
+                self.active_requests == 0 and
+                time.monotonic() - self.last_activity > self.idle_timeout
+            )
+
+        if idle:
+            self._exit()
 
 def dispatch_fcgi():
     try:

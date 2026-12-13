@@ -11,6 +11,7 @@ Group=trac
 WorkingDirectory=/var/lib/trac/%i/
 Environment=TRAC_ENV=/var/lib/trac/%i/
 #Environment=PYTHON_EGG_CACHE=/var/lib/trac/%i/.egg-cache
+#Environment=TRAC_IDLE_TIMEOUT=1800
 Environment=TRAC_PROCESS_TITLE="trac.fcgi (%i)"
 StandardInput=socket
 StandardOutput=null

@@ -35,3 +35,36 @@ jobs:
           name: fedora-45-rpms
           path: dist/*.rpm
           if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: rpm-release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: fedora-45-rpms
+          path: dist
+
+      - name: Publish RPMs to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes dist/*.rpm
+            exit
+          fi
+
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          for rpm in dist/*.rpm; do
+            if ! grep -Fxq -- "${rpm##*/}" <<< "$assets"; then
+              gh release upload "$TAG" "$rpm"
+            fi
+          done

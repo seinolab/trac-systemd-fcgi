@@ -1,6 +1,6 @@
 Name:           trac-systemd-fcgi
-Version:        1.6
-Release:        3%{?dist}
+Version:        1.6.1
+Release:        1%{?dist}
 Summary:        Trac FastCGI wrapper and systemd unit
 
 License:        BSD-3-Clause
